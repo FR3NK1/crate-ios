@@ -16,7 +16,14 @@ struct CrateApp: App {
     private let options: LaunchOptions
 
     init() {
+        // When the GPU recovers from a fault or a hang anywhere in the app,
+        // Metal discards every queue's work in flight, ANGLE's too. MoltenVK
+        // would then count ANGLE's device as lost, and the guest's OpenGL, its
+        // desktop, would stop until the app started again. Resumed, it only
+        // loses those frames. Set before anything loads MoltenVK.
+        setenv("MVK_CONFIG_RESUME_LOST_DEVICE", "1", 0)
         AppLog.begin()
+        VulkanDriver.choose()
         MemoryLog.watchWarnings()
         let memory = MemoryReport()
         AppLog.write("memory: physical \(memory.physical), limit \(memory.limit.map(String.init) ?? "n/a"), "
@@ -31,6 +38,9 @@ struct CrateApp: App {
         // code region is still attached.
         let jit = JITSession()
         jit.start()
+        #if DEBUG
+        if options.jitOverlay { jit.previewAuthorizing() }
+        #endif
         _jit = State(initialValue: jit)
     }
 
@@ -54,6 +64,8 @@ struct LaunchOptions {
     var samples = false
     /// The open Duo's tab column, on any device.
     var rail = false
+    /// Debug builds: the overlay JIT shows while its region is authorized.
+    var jitOverlay = false
 
     static func parse(_ arguments: [String]) -> LaunchOptions {
         var options = LaunchOptions()
@@ -67,6 +79,7 @@ struct LaunchOptions {
             case "--empty": options.empty = true
             case "--samples": options.samples = true
             case "--rail": options.rail = true
+            case "--jit-overlay": options.jitOverlay = true
             default: break
             }
         }

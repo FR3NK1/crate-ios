@@ -8,6 +8,8 @@
 
 <p align="center">Full Linux distributions, desktop and all, running in virtual machines on your iPhone and iPad, entirely on the device.</p>
 
+<p align="center"><b><a href="https://oneamendez.github.io/crate/">crate's website</a></b>: videos of it running, the install guide, guides, FAQ and gallery.</p>
+
 <p align="center">
   <img src="docs/media/desktop.png" width="80%" alt="Ubuntu's GNOME desktop with a terminal open, landscape on an iPhone Duo">
 </p>
@@ -54,6 +56,9 @@ Linux images of your own, and other operating systems.
 - Ubuntu, Debian and Arch Linux ARM from a catalog, each with an account of your own
 - A disk size of your choice at install, and a memory limit you can change later
 - GPU-accelerated desktops: the guest's OpenGL runs on the iPhone's GPU
+- Vulkan on the GPU too, through Venus on KosmicKrisp (A14 or M1 and later):
+  games and Blender run on it, and their frames go straight to the desktop
+  ([installing Blender](https://oneamendez.github.io/crate/guides/blender/))
 - Touch as a tablet, a hardware keyboard, or the on-screen one with a key row
   for Esc, Ctrl, Super, Tab, function keys and arrows
 - Supports a mouse or trackpad on iPad: wheel scrolling, right and middle click
@@ -101,6 +106,10 @@ with iOS 27.1.
     <td align="center" width="33%">
       <img src="docs/media/monitor.png" alt="Ubuntu's GNOME desktop filling an external monitor, with an iPhone Duo below it showing crate's trackpad"><br>
       <sub>An external monitor as the VM's screen: Ubuntu fills the monitor, and the iPhone Duo becomes its trackpad.</sub>
+    </td>
+    <td align="center" width="33%">
+      <img src="docs/media/blender.png" alt="Blender's default scene in Ubuntu's GNOME desktop on an iPad Pro, with the cube selected in its viewport"><br>
+      <sub>Blender on Vulkan in Ubuntu: its viewport draws on the iPad's GPU, through Venus on KosmicKrisp (<a href="https://oneamendez.github.io/crate/guides/blender/">installing Blender</a>).</sub>
     </td>
   </tr>
 </table>
@@ -212,7 +221,7 @@ pinned to a release and checked against its SHA-256:
 
     ./Scripts/fetch-frameworks.sh  # idevice, libslirp and GLib, the GPU stack
     ./Scripts/fetch-stikjit.sh     # StikJIT 2.0.1
-    ./Scripts/fetch-crate.sh       # crate v0.1.1
+    ./Scripts/fetch-crate.sh       # crate v0.2.0
     xcodegen generate
     open Crate.xcodeproj
 
@@ -243,9 +252,14 @@ publish a new release with `./Scripts/release-frameworks.sh TAG`, then pin the
 
     ./Scripts/build-idevice.sh     # idevice v0.1.68 from source; needs Rust
     ./Scripts/build-slirp.sh       # libslirp 4.9.7 and GLib 2.90.1; needs meson
-    ./Scripts/build-moltenvk.sh    # MoltenVK 1.4.2; about 15 minutes
+    ./Scripts/build-moltenvk.sh    # MoltenVK from a pinned main commit; about 15 minutes
     ./Scripts/build-angle.sh       # ANGLE; a 4 GB checkout, ANGLE_SRC reuses one
-    ./Scripts/build-virgl.sh       # libepoxy 1.5.10 and virglrenderer 1.3.0; needs PyYAML
+    ./Scripts/build-virgl.sh       # libepoxy 1.5.10 and virglrenderer main with Venus; needs PyYAML and Mako
+    TOOLS_ONLY=1 ./Scripts/build-kk-mac.sh  # Mesa's build-time compilers; Homebrew's llvm and libclc
+    ./Scripts/build-kk.sh          # KosmicKrisp, Mesa's Vulkan on Metal 4, for Venus
+
+`./Scripts/check-patches.sh` checks that every GPU patch still applies to its
+pinned commit, as the `patches` workflow does on each change.
 
 Once this repository is public, the `frameworks` workflow, run by hand, does
 the same on GitHub: it builds them all, publishes the release with an
@@ -280,6 +294,11 @@ this project's own, `com.amendez.crate`.
   an external monitor, open Settings → Displays inside the VM and pick a
   resolution with the monitor's aspect ratio, such as 1920 × 1080 for a 16:9
   monitor.
+- **Debian 13 starts with Vulkan on the GPU off.** Its Mesa offers a GPU
+  Vulkan device that can't draw to a window, so a Vulkan app would pick it and
+  fail. Its Vulkan apps draw on the CPU until Debian ships Mesa 26.2. Each VM's
+  settings can turn it on or off; Ubuntu and Arch need Mesa's Venus driver
+  (`mesa-vulkan-drivers`, `vulkan-virtio`) installed.
 
 ## License
 
